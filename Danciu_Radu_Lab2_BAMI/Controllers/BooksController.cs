@@ -20,13 +20,49 @@ namespace Danciu_Radu_Lab2_BAMI.Controllers
         }
 
         // GET: Books
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string sortOrder)
         {
-            var danciu_Radu_Lab2_BAMIContext = _context.Book
-                                                .Include(b => b.Genre)
-                                                .Include(b => b.Author);
-            return View(await danciu_Radu_Lab2_BAMIContext.ToListAsync());
+            ViewData["TitleSortParm"] = String.IsNullOrEmpty(sortOrder) ? "title_desc" : "";
+            ViewData["PriceSortParm"] = sortOrder == "Price" ? "price_desc" : "Price";
+            ViewData["AuthorSortParm"] = sortOrder == "Author" ? "author_desc" : "Author";
+
+            var books = _context.Book
+                .Include(b => b.Author)
+                .Include(b => b.Genre)
+                .AsQueryable();
+
+            switch (sortOrder)
+            {
+                case "title_desc":
+                    books = books.OrderByDescending(b => b.Title);
+                    break;
+
+                case "Price":
+                    books = books.OrderBy(b => b.Price);
+                    break;
+
+                case "price_desc":
+                    books = books.OrderByDescending(b => b.Price);
+                    break;
+
+                case "Author":
+                    books = books.OrderBy(b => b.Author.LastName)
+                                 .ThenBy(b => b.Author.FirstName);
+                    break;
+
+                case "author_desc":
+                    books = books.OrderByDescending(b => b.Author.LastName)
+                                 .ThenByDescending(b => b.Author.FirstName);
+                    break;
+
+                default:
+                    books = books.OrderBy(b => b.Title);
+                    break;
+            }
+
+            return View(await books.AsNoTracking().ToListAsync());
         }
+
 
         // GET: Books/Details/5
         public async Task<IActionResult> Details(int? id)
@@ -37,9 +73,14 @@ namespace Danciu_Radu_Lab2_BAMI.Controllers
             }
 
             var book = await _context.Book
-                .Include(b => b.Genre)
-                .Include(b => b.Author)
-                .FirstOrDefaultAsync(m => m.ID == id);
+            .Include(b => b.Genre)
+            .Include(b => b.Author)
+            .Include(b => b.Orders)
+                .ThenInclude(o => o.Customer)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.ID == id);
+
+
             if (book == null)
             {
                 return NotFound();
@@ -63,11 +104,18 @@ namespace Danciu_Radu_Lab2_BAMI.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("ID,Title,AuthorID,Price,GenreID")] Book book)
         {
-            if (ModelState.IsValid)
+            try
             {
-                _context.Add(book);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                    if (ModelState.IsValid)
+                    {
+                        _context.Add(book);
+                        await _context.SaveChangesAsync();
+                        return RedirectToAction(nameof(Index));
+                    }
+            }
+            catch (DbUpdateException /* ex*/)
+            {
+                ModelState.AddModelError("", "Unable to save changes. " + "Try again, and if the problem persists ");
             }
             ViewData["GenreID"] = new SelectList(_context.Set<Genre>(), "ID", "ID", book.GenreID);
             ViewData["AuthorID"] = new SelectList(_context.Set<Author>(), "ID", "ID", book.AuthorID);

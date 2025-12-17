@@ -19,5 +19,6 @@ namespace Danciu_Radu_Lab2_BAMI.Data
         public DbSet<Danciu_Radu_Lab2_BAMI.Models.Customer> Customer { get; set; } = default!;
         public DbSet<Danciu_Radu_Lab2_BAMI.Models.Genre> Genre { get; set; } = default!;
         public DbSet<Danciu_Radu_Lab2_BAMI.Models.Author> Author { get; set; } = default!;
+        public DbSet<Danciu_Radu_Lab2_BAMI.Models.Order> Order { get; set; } = default!;
     }
 }

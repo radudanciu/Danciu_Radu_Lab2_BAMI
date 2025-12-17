@@ -34,7 +34,10 @@ namespace Danciu_Radu_Lab2_BAMI.Controllers
             }
 
             var author = await _context.Author
+                .Include(a => a.Books)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.ID == id);
+
             if (author == null)
             {
                 return NotFound();
